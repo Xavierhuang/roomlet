@@ -6,27 +6,57 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct RoomletApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
-
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @StateObject private var apiService = APIService.shared
+    @State private var showSplash = true
+    
+    init() {
+        // Configure appearance
+        configureAppearance()
+    }
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ZStack {
+                if showSplash {
+                    SplashView(isActive: $showSplash)
+                        .transition(AnyTransition.opacity)
+                        .zIndex(1)
+                } else {
+                    MainTabView()
+                        .transition(AnyTransition.opacity)
+                        .environmentObject(apiService)
+                }
+            }
+            .preferredColorScheme(.dark)
+            .animation(.easeInOut(duration: 0.5), value: showSplash)
         }
-        .modelContainer(sharedModelContainer)
+    }
+    
+    private func configureAppearance() {
+        // Navigation bar appearance
+        let navBarAppearance = UINavigationBarAppearance()
+        navBarAppearance.configureWithOpaqueBackground()
+        navBarAppearance.backgroundColor = UIColor(Color.appBackground)
+        navBarAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        navBarAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        
+        UINavigationBar.appearance().standardAppearance = navBarAppearance
+        UINavigationBar.appearance().compactAppearance = navBarAppearance
+        UINavigationBar.appearance().scrollEdgeAppearance = navBarAppearance
+        
+        // Tab bar appearance
+        let tabBarAppearance = UITabBarAppearance()
+        tabBarAppearance.configureWithOpaqueBackground()
+        tabBarAppearance.backgroundColor = UIColor(Color.appBackground)
+        
+        UITabBar.appearance().standardAppearance = tabBarAppearance
+        UITabBar.appearance().scrollEdgeAppearance = tabBarAppearance
+        
+        // Text field appearance
+        UITextField.appearance().tintColor = UIColor(Color.appPrimary)
     }
 }
